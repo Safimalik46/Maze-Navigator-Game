@@ -580,11 +580,19 @@ while state == PLAYING and running:
     # Treasure pickup
     for treasure in treasures:
         if not treasure['collected']:
+            # Check Player 1
             dx = treasure['x'] - player1_x
             dy = treasure['y'] - player1_y
             if math.sqrt(dx*dx + dy*dy) < PLAYER_SIZE + 10:
                 treasure['collected'] = True
                 treasure_count += 1
+            # Check Player 2 in multiplayer
+            elif enable_multiplayer:
+                dx = treasure['x'] - player2_x
+                dy = treasure['y'] - player2_y
+                if math.sqrt(dx*dx + dy*dy) < PLAYER_SIZE + 10:
+                    treasure['collected'] = True
+                    treasure_count += 1
     
     # Enemy updates
     for enemy in enemies:
@@ -596,13 +604,21 @@ while state == PLAYING and running:
             end_text = "💀 You were caught!"
             break
     
-    # Win condition
-    dx = goal_x - player1_x
-    dy = goal_y - player1_y
-    if math.sqrt(dx*dx + dy*dy) < PLAYER_SIZE + 20:
+    # Win condition - check both players in multiplayer mode
+    player1_at_goal = math.sqrt((goal_x - player1_x)**2 + (goal_y - player1_y)**2) < PLAYER_SIZE + 20
+    player2_at_goal = False
+    
+    if enable_multiplayer:
+        player2_at_goal = math.sqrt((goal_x - player2_x)**2 + (goal_y - player2_y)**2) < PLAYER_SIZE + 20
+    
+    if player1_at_goal or player2_at_goal:
         elapsed = int(time.time() - start_time)
         score = max(0, (500 - elapsed * 2) + (treasure_count * 50))
-        end_text = f"🎉 You escaped!\nScore: {score}\nTreasures: {treasure_count}/8"
+        winner = "Player 1" if player1_at_goal else "Player 2"
+        if enable_multiplayer and (player1_at_goal or player2_at_goal):
+            end_text = f"🎉 {winner} escaped!\nScore: {score}\nTreasures: {treasure_count}/8"
+        else:
+            end_text = f"🎉 You escaped!\nScore: {score}\nTreasures: {treasure_count}/8"
         state = END
     
     # Draw everything
